@@ -1,0 +1,6 @@
+{
+  "name": "Gestión Agrícola Pro",
+  "description": "Sistema integral de gestión agrícola con sincronización multi-operario en tiempo real mediante Google Firebase Firestore, partes de trabajo móviles, control de clientes, fincas, maquinaria y reportes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

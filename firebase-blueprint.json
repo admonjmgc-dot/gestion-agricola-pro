@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "Cliente": {
+      "title": "Cliente",
+      "description": "Cliente agrícola con sus datos fiscales, procedencia y fincas asignadas",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "nif": { "type": "string", "maxLength": 64 },
+        "cif": { "type": "string", "maxLength": 64 },
+        "domicilio": { "type": "string", "maxLength": 300 },
+        "direccion": { "type": "string", "maxLength": 300 },
+        "codigoPostal": { "type": "string", "maxLength": 32 },
+        "localidad": { "type": "string", "maxLength": 160 },
+        "provincia": { "type": "string", "maxLength": 160 },
+        "procedencia": { "type": "string", "maxLength": 160 },
+        "telefono": { "type": "string", "maxLength": 64 },
+        "email": { "type": "string", "maxLength": 200 },
+        "contacto": { "type": "string", "maxLength": 200 },
+        "notas": { "type": "string", "maxLength": 2000 },
+        "fincasIds": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "nombre"]
+    },
+    "Finca": {
+      "title": "Finca",
+      "description": "Finca o parcela agrícola que puede pertenecer a uno o varios clientes",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "clienteId": { "type": "string", "maxLength": 128 },
+        "clienteNombre": { "type": "string", "maxLength": 1000 },
+        "clientesIds": { "type": "array" },
+        "clientesNombres": { "type": "array" },
+        "poligono": { "type": "string", "maxLength": 64 },
+        "parcela": { "type": "string", "maxLength": 64 },
+        "superficieHa": { "type": "number" },
+        "localidad": { "type": "string", "maxLength": 160 },
+        "cultivoPrincipalId": { "type": "string", "maxLength": 128 },
+        "cultivoPrincipalNombre": { "type": "string", "maxLength": 200 },
+        "notas": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "nombre"]
+    },
+    "ParteTrabajo": {
+      "title": "ParteTrabajo",
+      "description": "Parte de trabajo diario registrado por un operario y supervisado por administración",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "numeroParte": { "type": "string", "maxLength": 64 },
+        "fecha": { "type": "string", "maxLength": 32 },
+        "operarioId": { "type": "string", "maxLength": 128 },
+        "operarioNombre": { "type": "string", "maxLength": 200 },
+        "clienteId": { "type": "string", "maxLength": 128 },
+        "clienteNombre": { "type": "string", "maxLength": 3000 },
+        "fincaId": { "type": "string", "maxLength": 128 },
+        "fincaNombre": { "type": "string", "maxLength": 1000 },
+        "cultivoId": { "type": "string", "maxLength": 128 },
+        "cultivoNombre": { "type": "string", "maxLength": 200 },
+        "laborId": { "type": "string", "maxLength": 128 },
+        "laborNombre": { "type": "string", "maxLength": 200 },
+        "trabajoId": { "type": "string", "maxLength": 128 },
+        "trabajoNombre": { "type": "string", "maxLength": 200 },
+        "horasTrabajadas": { "type": "number" },
+        "hectareasTrabajadas": { "type": "number" },
+        "jornadasPersonal": { "type": "number" },
+        "litrosGasoil": { "type": "number" },
+        "maquinariaIds": { "type": "array" },
+        "maquinariaNombres": { "type": "array" },
+        "aperosIds": { "type": "array" },
+        "aperosNombres": { "type": "array" },
+        "descripcion": { "type": "string", "maxLength": 4000 },
+        "facturado": { "type": "boolean" },
+        "fechaFacturacion": { "type": "string", "maxLength": 64 },
+        "estado": { "type": "string", "enum": ["pendiente", "completado", "revisado"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "fecha", "operarioId"]
+    },
+    "Maquinaria": {
+      "title": "Maquinaria",
+      "description": "Tractor o máquina agrícola",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "tipo": { "type": "string", "maxLength": 64 },
+        "matricula": { "type": "string", "maxLength": 64 },
+        "marcaModelo": { "type": "string", "maxLength": 200 },
+        "estado": { "type": "string", "maxLength": 64 },
+        "horasUso": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "nombre"]
+    },
+    "Apero": {
+      "title": "Apero",
+      "description": "Apero o implemento agrícola",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "tipo": { "type": "string", "maxLength": 64 },
+        "matricula": { "type": "string", "maxLength": 64 },
+        "marcaModelo": { "type": "string", "maxLength": 200 },
+        "numeroSerie": { "type": "string", "maxLength": 128 },
+        "estado": { "type": "string", "maxLength": 64 },
+        "horasUso": { "type": "number" },
+        "notas": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "nombre"]
+    },
+    "Cultivo": {
+      "title": "Cultivo",
+      "description": "Cultivo agrícola",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "variedad": { "type": "string", "maxLength": 200 },
+        "ciclo": { "type": "string", "maxLength": 64 },
+        "notas": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "nombre"]
+    },
+    "TrabajoAgricola": {
+      "title": "TrabajoAgricola",
+      "description": "Tipo de labor agrícola realizada",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "categoria": { "type": "string", "maxLength": 64 },
+        "unidadHabitual": { "type": "string", "maxLength": 64 },
+        "descripcion": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "nombre"]
+    },
+    "ProcedenciaCliente": {
+      "title": "ProcedenciaCliente",
+      "description": "Canal o procedencia de clientes",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "descripcion": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "nombre"]
+    },
+    "AppUser": {
+      "title": "AppUser",
+      "description": "Usuario de la aplicación (administrador u operario)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dni": { "type": "string", "maxLength": 32 },
+        "name": { "type": "string", "maxLength": 200 },
+        "nombre": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin", "operario"] },
+        "passwordHash": { "type": "string", "maxLength": 256 },
+        "password": { "type": "string", "maxLength": 256 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 64 },
+        "telefono": { "type": "string", "maxLength": 64 },
+        "specialty": { "type": "string", "maxLength": 200 },
+        "licenseFito": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "lastLogin": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "username", "role"]
+    },
+    "Fichaje": {
+      "title": "Fichaje",
+      "description": "Registro de jornada laboral (entrada, salida, ubicación GPS y horas calculadas)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "operarioId": { "type": "string", "maxLength": 128 },
+        "operarioNombre": { "type": "string", "maxLength": 200 },
+        "operarioDni": { "type": "string", "maxLength": 32 },
+        "fecha": { "type": "string", "maxLength": 32 },
+        "fechaSalida": { "type": "string", "maxLength": 32 },
+        "horaEntrada": { "type": "string", "maxLength": 16 },
+        "entradaTimestamp": { "type": "string", "maxLength": 64 },
+        "entradaLat": { "type": "number" },
+        "entradaLng": { "type": "number" },
+        "entradaPrecisionM": { "type": "number" },
+        "entradaGpsEstado": { "type": "string", "maxLength": 64 },
+        "horaSalida": { "type": "string", "maxLength": 16 },
+        "salidaTimestamp": { "type": "string", "maxLength": 64 },
+        "salidaLat": { "type": "number" },
+        "salidaLng": { "type": "number" },
+        "salidaPrecisionM": { "type": "number" },
+        "salidaGpsEstado": { "type": "string", "maxLength": 64 },
+        "minutosTrabajados": { "type": "number" },
+        "horasCalculadas": { "type": "number" },
+        "estado": { "type": "string", "enum": ["abierto", "cerrado", "corregido", "pendiente_revision"] },
+        "editadoPorAdmin": { "type": "boolean" },
+        "observaciones": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "operarioId", "fecha"]
+    }
+  },
+  "firestore": {
+    "/clientes/{clienteId}": {
+      "schema": "Cliente",
+      "description": "Colección de clientes agrícolas"
+    },
+    "/fincas/{fincaId}": {
+      "schema": "Finca",
+      "description": "Colección de fincas y parcelas"
+    },
+    "/partes/{parteId}": {
+      "schema": "ParteTrabajo",
+      "description": "Partes diarios de trabajo registrados por operarios"
+    },
+    "/fichajes/{fichajeId}": {
+      "schema": "Fichaje",
+      "description": "Registros horarios de entrada, salida y GPS de trabajadores"
+    },
+    "/maquinaria/{maquinariaId}": {
+      "schema": "Maquinaria",
+      "description": "Catálogo de tractores y maquinaria"
+    },
+    "/aperos/{aperoId}": {
+      "schema": "Apero",
+      "description": "Catálogo de aperos agrícolas"
+    },
+    "/cultivos/{cultivoId}": {
+      "schema": "Cultivo",
+      "description": "Catálogo de cultivos"
+    },
+    "/labores/{laborId}": {
+      "schema": "TrabajoAgricola",
+      "description": "Catálogo de labores y trabajos"
+    },
+    "/procedencias/{procedenciaId}": {
+      "schema": "ProcedenciaCliente",
+      "description": "Catálogo de procedencias de clientes"
+    },
+    "/users/{userId}": {
+      "schema": "AppUser",
+      "description": "Usuarios y operarios registrados en el sistema"
+    }
+  }
+}
