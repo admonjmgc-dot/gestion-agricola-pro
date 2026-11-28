@@ -1,30 +1,528 @@
 rules_version = '2';
-// ============================================================================
-//  MODO COMPATIBLE (el que funciona sin cuenta de servicio).
-//  Solo el servidor de la app habla con Firestore, pero en este modo lo hace como
-//  cliente web "anónimo", así que estas reglas tienen que dejarle pasar.
-//  Es MENOS SEGURO: quien conozca la clave pública del proyecto podría leer/escribir.
-//  Para dejarlo cerrado del todo, use el modo "admin" (FIREBASE_SERVICE_ACCOUNT)
-//  y publique el archivo firestore.rules.cerradas en su lugar. Ver GUIA_AI_STUDIO.md.
-// ============================================================================
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Global safety net: deny by default
     match /{document=**} {
       allow read, write: if false;
     }
-    match /users/{id}         { allow read, write: if true; }
-    match /clientes/{id}      { allow read, write: if true; }
-    match /fincas/{id}        { allow read, write: if true; }
-    match /maquinaria/{id}    { allow read, write: if true; }
-    match /aperos/{id}        { allow read, write: if true; }
-    match /cultivos/{id}      { allow read, write: if true; }
-    match /labores/{id}       { allow read, write: if true; }
-    match /partes/{id}        { allow read, write: if true; }
-    match /emails/{id}        { allow read, write: if true; }
-    match /procedencias/{id}  { allow read, write: if true; }
-    match /fichajes/{id}      { allow read, write: if true; }
-    match /solicitudes/{id}   { allow read, write: if true; }
-    match /auditoria/{id}     { allow read, write: if true; }
-    match /_system/{id}       { allow read, write: if true; }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOptionalNullableStr(data, key, maxLen) {
+      let v = data.get(key, null);
+      return v == null || (v is string && v.size() <= maxLen);
+    }
+
+    function isOptionalNullableNum(data, key, maxVal) {
+      let v = data.get(key, null);
+      return v == null || (v is number && v >= 0 && v <= maxVal);
+    }
+
+    function isOptionalNullableSignedNum(data, key, minVal, maxVal) {
+      let v = data.get(key, null);
+      return v == null || (v is number && v >= minVal && v <= maxVal);
+    }
+
+    function isOptionalStrList(data, key, maxItems) {
+      let v = data.get(key, null);
+      return v == null || (
+        v is list &&
+        v.size() <= maxItems &&
+        (v.size() == 0 || (v[0] is string && v[0].size() <= 300))
+      );
+    }
+
+    function isOptionalMap(data, key) {
+      let v = data.get(key, null);
+      return v == null || v is map;
+    }
+
+    function isOptionalMapList(data, key, maxItems) {
+      let v = data.get(key, null);
+      return v == null || (
+        v is list &&
+        v.size() <= maxItems &&
+        (v.size() == 0 || v[0] is map)
+      );
+    }
+
+    function immutableCreateMetadata() {
+      return (!('createdAt' in existing()) || incoming().get('createdAt', null) == existing().createdAt) &&
+        (!('id' in existing()) || incoming().id == existing().id);
+    }
+
+    function isValidCliente(data) {
+      return data.keys().hasAll(['id', 'nombre']) &&
+        data.keys().hasOnly([
+          'id', 'nombre', 'nif', 'cif', 'domicilio', 'direccion',
+          'codigoPostal', 'localidad', 'provincia', 'procedencia',
+          'fincasIds', 'telefono', 'email', 'contacto', 'notas',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 200 &&
+        isOptionalNullableStr(data, 'nif', 64) &&
+        isOptionalNullableStr(data, 'cif', 64) &&
+        isOptionalNullableStr(data, 'domicilio', 300) &&
+        isOptionalNullableStr(data, 'direccion', 300) &&
+        isOptionalNullableStr(data, 'codigoPostal', 32) &&
+        isOptionalNullableStr(data, 'localidad', 160) &&
+        isOptionalNullableStr(data, 'provincia', 160) &&
+        isOptionalNullableStr(data, 'procedencia', 160) &&
+        isOptionalStrList(data, 'fincasIds', 500) &&
+        isOptionalNullableStr(data, 'telefono', 64) &&
+        isOptionalNullableStr(data, 'email', 200) &&
+        isOptionalNullableStr(data, 'contacto', 200) &&
+        isOptionalNullableStr(data, 'notas', 2000) &&
+        isOptionalNullableStr(data, 'createdAt', 64) &&
+        isOptionalNullableStr(data, 'updatedAt', 64);
+    }
+
+    function isValidFinca(data) {
+      return data.keys().hasAll(['id', 'nombre']) &&
+        data.keys().hasOnly([
+          'id', 'nombre', 'clienteId', 'clienteNombre',
+          'clientesIds', 'clientesNombres',
+          'poligono', 'parcela', 'superficieHa', 'localidad',
+          'cultivoPrincipalId', 'cultivoPrincipalNombre',
+          'notas', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 200 &&
+        isOptionalNullableStr(data, 'clienteId', 128) &&
+        isOptionalNullableStr(data, 'clienteNombre', 3000) &&
+        isOptionalStrList(data, 'clientesIds', 100) &&
+        isOptionalStrList(data, 'clientesNombres', 100) &&
+        isOptionalNullableStr(data, 'poligono', 64) &&
+        isOptionalNullableStr(data, 'parcela', 64) &&
+        isOptionalNullableNum(data, 'superficieHa', 1000000) &&
+        isOptionalNullableStr(data, 'localidad', 160) &&
+        isOptionalNullableStr(data, 'cultivoPrincipalId', 128) &&
+        isOptionalNullableStr(data, 'cultivoPrincipalNombre', 200) &&
+        isOptionalNullableStr(data, 'notas', 2000) &&
+        isOptionalNullableStr(data, 'createdAt', 64) &&
+        isOptionalNullableStr(data, 'updatedAt', 64);
+    }
+
+    function isValidParte(data) {
+      return data.keys().hasAll(['id', 'fecha', 'operarioId']) &&
+        data.keys().hasOnly([
+          'id', 'numeroParte', 'fecha', 'operarioId', 'operarioNombre',
+          'clienteId', 'clienteNombre', 'fincaId', 'fincaNombre',
+          'cultivoId', 'cultivoNombre', 'laborId', 'laborNombre',
+          'trabajoId', 'trabajoNombre',
+          'horasTrabajadas', 'hectareasTrabajadas', 'jornadasPersonal', 'litrosGasoil',
+          'maquinariaIds', 'maquinariaNombres', 'aperosIds', 'aperosNombres',
+          'descripcion', 'facturado', 'fechaFacturacion', 'estado',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.fecha is string && data.fecha.size() > 0 && data.fecha.size() <= 32 &&
+        data.operarioId is string && data.operarioId.size() > 0 && data.operarioId.size() <= 128 &&
+        isOptionalNullableStr(data, 'laborNombre', 200) &&
+        isOptionalNullableStr(data, 'numeroParte', 64) &&
+        isOptionalNullableStr(data, 'operarioNombre', 200) &&
+        isOptionalNullableStr(data, 'clienteId', 128) &&
+        isOptionalNullableStr(data, 'clienteNombre', 3000) &&
+        isOptionalNullableStr(data, 'fincaId', 128) &&
+        isOptionalNullableStr(data, 'fincaNombre', 1000) &&
+        isOptionalNullableStr(data, 'cultivoId', 128) &&
+        isOptionalNullableStr(data, 'cultivoNombre', 200) &&
+        isOptionalNullableStr(data, 'laborId', 128) &&
+        isOptionalNullableStr(data, 'trabajoId', 128) &&
+        isOptionalNullableStr(data, 'trabajoNombre', 200) &&
+        isOptionalNullableNum(data, 'horasTrabajadas', 1000) &&
+        isOptionalNullableNum(data, 'hectareasTrabajadas', 100000) &&
+        isOptionalNullableNum(data, 'jornadasPersonal', 1000) &&
+        isOptionalNullableNum(data, 'litrosGasoil', 100000) &&
+        isOptionalStrList(data, 'maquinariaIds', 100) &&
+        isOptionalStrList(data, 'maquinariaNombres', 100) &&
+        isOptionalStrList(data, 'aperosIds', 100) &&
+        isOptionalStrList(data, 'aperosNombres', 100) &&
+        isOptionalNullableStr(data, 'descripcion', 4000) &&
+        (!('facturado' in data) || data.facturado is bool) &&
+        isOptionalNullableStr(data, 'fechaFacturacion', 64) &&
+        isOptionalNullableStr(data, 'estado', 32) &&
+        isOptionalNullableStr(data, 'createdAt', 64) &&
+        isOptionalNullableStr(data, 'updatedAt', 64);
+    }
+
+    function isValidMaquinaria(data) {
+      return data.keys().hasAll(['id', 'nombre']) &&
+        data.keys().hasOnly([
+          'id', 'nombre', 'tipo', 'matricula', 'marcaModelo',
+          'estado', 'horasUso', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 200 &&
+        isOptionalNullableStr(data, 'tipo', 64) &&
+        isOptionalNullableStr(data, 'matricula', 64) &&
+        isOptionalNullableStr(data, 'marcaModelo', 200) &&
+        isOptionalNullableStr(data, 'estado', 64) &&
+        isOptionalNullableNum(data, 'horasUso', 1000000) &&
+        isOptionalNullableStr(data, 'createdAt', 64) &&
+        isOptionalNullableStr(data, 'updatedAt', 64);
+    }
+
+    function isValidApero(data) {
+      return data.keys().hasAll(['id', 'nombre']) &&
+        data.keys().hasOnly([
+          'id', 'nombre', 'tipo', 'matricula', 'marcaModelo',
+          'numeroSerie', 'estado', 'horasUso', 'notas',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 200 &&
+        isOptionalNullableStr(data, 'tipo', 64) &&
+        isOptionalNullableStr(data, 'matricula', 64) &&
+        isOptionalNullableStr(data, 'marcaModelo', 200) &&
+        isOptionalNullableStr(data, 'numeroSerie', 128) &&
+        isOptionalNullableStr(data, 'estado', 64) &&
+        isOptionalNullableNum(data, 'horasUso', 1000000) &&
+        isOptionalNullableStr(data, 'notas', 2000) &&
+        isOptionalNullableStr(data, 'createdAt', 64) &&
+        isOptionalNullableStr(data, 'updatedAt', 64);
+    }
+
+    function isValidCultivo(data) {
+      return data.keys().hasAll(['id', 'nombre']) &&
+        data.keys().hasOnly(['id', 'nombre', 'variedad', 'ciclo', 'notas', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 200 &&
+        isOptionalNullableStr(data, 'variedad', 200) &&
+        isOptionalNullableStr(data, 'ciclo', 64) &&
+        isOptionalNullableStr(data, 'notas', 2000) &&
+        isOptionalNullableStr(data, 'createdAt', 64) &&
+        isOptionalNullableStr(data, 'updatedAt', 64);
+    }
+
+    function isValidLabor(data) {
+      return data.keys().hasAll(['id', 'nombre']) &&
+        data.keys().hasOnly(['id', 'nombre', 'categoria', 'unidadHabitual', 'descripcion', 'activo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 200 &&
+        isOptionalNullableStr(data, 'categoria', 64) &&
+        isOptionalNullableStr(data, 'unidadHabitual', 64) &&
+        isOptionalNullableStr(data, 'descripcion', 2000) &&
+        (!('activo' in data) || data.activo is bool) &&
+        isOptionalNullableStr(data, 'createdAt', 64) &&
+        isOptionalNullableStr(data, 'updatedAt', 64);
+    }
+
+    function isValidProcedencia(data) {
+      return data.keys().hasAll(['id', 'nombre']) &&
+        data.keys().hasOnly(['id', 'nombre', 'descripcion', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.nombre is string && data.nombre.size() > 0 && data.nombre.size() <= 200 &&
+        isOptionalNullableStr(data, 'descripcion', 1000) &&
+        isOptionalNullableStr(data, 'createdAt', 64) &&
+        isOptionalNullableStr(data, 'updatedAt', 64);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'username', 'role']) &&
+        data.keys().hasOnly([
+          'id', 'username', 'dni', 'name', 'nombre', 'role',
+          'passwordHash', 'password', 'email', 'phone', 'telefono',
+          'specialty', 'licenseFito', 'active', 'lastLogin',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.username is string && data.username.size() > 0 && data.username.size() <= 128 &&
+        isOptionalNullableStr(data, 'dni', 32) &&
+        data.role in ['admin', 'operario', 'operario_maquinaria'] &&
+        isOptionalNullableStr(data, 'name', 200) &&
+        isOptionalNullableStr(data, 'nombre', 200) &&
+        isOptionalNullableStr(data, 'passwordHash', 256) &&
+        isOptionalNullableStr(data, 'password', 256) &&
+        isOptionalNullableStr(data, 'email', 200) &&
+        isOptionalNullableStr(data, 'phone', 64) &&
+        isOptionalNullableStr(data, 'telefono', 64) &&
+        isOptionalNullableStr(data, 'specialty', 200) &&
+        (!('licenseFito' in data) || data.licenseFito is bool) &&
+        (!('active' in data) || data.active is bool) &&
+        isOptionalNullableStr(data, 'lastLogin', 64) &&
+        isOptionalNullableStr(data, 'createdAt', 64) &&
+        isOptionalNullableStr(data, 'updatedAt', 64);
+    }
+
+    function isValidFichaje(data) {
+      return data.keys().hasAll(['id', 'operarioId', 'fecha']) &&
+        data.keys().hasOnly([
+          'id', 'operarioId', 'operarioNombre', 'operarioDni',
+          'fecha', 'fechaSalida', 'horaEntrada', 'entradaTimestamp',
+          'entradaLat', 'entradaLng', 'entradaPrecisionM', 'entradaGpsEstado',
+          'horaSalida', 'salidaTimestamp',
+          'salidaLat', 'salidaLng', 'salidaPrecisionM', 'salidaGpsEstado',
+          'minutosTrabajados', 'horasCalculadas', 'estado',
+          'editadoPorAdmin', 'observaciones', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.operarioId is string && data.operarioId.size() > 0 && data.operarioId.size() <= 128 &&
+        data.fecha is string && data.fecha.size() > 0 && data.fecha.size() <= 32 &&
+        isOptionalNullableStr(data, 'operarioNombre', 200) &&
+        isOptionalNullableStr(data, 'operarioDni', 32) &&
+        isOptionalNullableStr(data, 'fechaSalida', 32) &&
+        isOptionalNullableStr(data, 'horaEntrada', 16) &&
+        isOptionalNullableStr(data, 'entradaTimestamp', 64) &&
+        isOptionalNullableSignedNum(data, 'entradaLat', -90, 90) &&
+        isOptionalNullableSignedNum(data, 'entradaLng', -180, 180) &&
+        isOptionalNullableNum(data, 'entradaPrecisionM', 1000000) &&
+        isOptionalNullableStr(data, 'entradaGpsEstado', 64) &&
+        isOptionalNullableStr(data, 'horaSalida', 16) &&
+        isOptionalNullableStr(data, 'salidaTimestamp', 64) &&
+        isOptionalNullableSignedNum(data, 'salidaLat', -90, 90) &&
+        isOptionalNullableSignedNum(data, 'salidaLng', -180, 180) &&
+        isOptionalNullableNum(data, 'salidaPrecisionM', 1000000) &&
+        isOptionalNullableStr(data, 'salidaGpsEstado', 64) &&
+        isOptionalNullableNum(data, 'minutosTrabajados', 100000) &&
+        isOptionalNullableNum(data, 'horasCalculadas', 2000) &&
+        isOptionalNullableStr(data, 'estado', 32) &&
+        (!('editadoPorAdmin' in data) || data.editadoPorAdmin is bool) &&
+        isOptionalNullableStr(data, 'observaciones', 2000) &&
+        isOptionalNullableStr(data, 'createdAt', 64) &&
+        isOptionalNullableStr(data, 'updatedAt', 64);
+    }
+
+    function isValidEmailLog(data) {
+      return data.keys().hasAll(['id', 'fecha', 'destinatario', 'asunto']) &&
+        data.keys().hasOnly(['id', 'fecha', 'destinatario', 'clienteNombre', 'asunto', 'formato', 'mensaje', 'estado']) &&
+        isValidId(data.id) &&
+        data.fecha is string && data.fecha.size() > 0 && data.fecha.size() <= 64 &&
+        data.destinatario is string && data.destinatario.size() > 0 && data.destinatario.size() <= 200 &&
+        data.asunto is string && data.asunto.size() > 0 && data.asunto.size() <= 300 &&
+        isOptionalNullableStr(data, 'clienteNombre', 200) &&
+        isOptionalNullableStr(data, 'formato', 32) &&
+        isOptionalNullableStr(data, 'mensaje', 4000) &&
+        isOptionalNullableStr(data, 'estado', 32);
+    }
+
+    function isValidSolicitud(data) {
+      return data.keys().hasAll(['id', 'parteId', 'operarioId', 'fecha', 'motivo', 'estado']) &&
+        data.keys().hasOnly([
+          'id', 'parteId', 'parteNumero', 'operarioId', 'operarioNombre',
+          'fecha', 'motivo', 'estado', 'respuesta', 'resueltoPor', 'resueltoFecha',
+          'resueltaPorId', 'resueltaPorNombre', 'fechaResolucion', 'historial'
+        ]) &&
+        isValidId(data.id) &&
+        data.parteId is string && data.parteId.size() > 0 && data.parteId.size() <= 128 &&
+        data.operarioId is string && data.operarioId.size() > 0 && data.operarioId.size() <= 128 &&
+        data.fecha is string && data.fecha.size() > 0 && data.fecha.size() <= 64 &&
+        data.motivo is string && data.motivo.size() > 0 && data.motivo.size() <= 1000 &&
+        data.estado in ['pendiente', 'aceptada', 'rechazada'] &&
+        isOptionalNullableStr(data, 'parteNumero', 64) &&
+        isOptionalNullableStr(data, 'operarioNombre', 200) &&
+        isOptionalNullableStr(data, 'respuesta', 1000) &&
+        isOptionalNullableStr(data, 'resueltoPor', 200) &&
+        isOptionalNullableStr(data, 'resueltoFecha', 64) &&
+        isOptionalNullableStr(data, 'resueltaPorId', 128) &&
+        isOptionalNullableStr(data, 'resueltaPorNombre', 200) &&
+        isOptionalNullableStr(data, 'fechaResolucion', 64) &&
+        isOptionalMapList(data, 'historial', 100);
+    }
+
+    function isValidAuditEntry(data) {
+      return data.keys().hasAll(['id', 'fecha', 'usuarioId', 'accion', 'entidad', 'registroId']) &&
+        data.keys().hasOnly([
+          'id', 'fecha', 'usuarioId', 'usuarioNombre', 'usuarioRol',
+          'accion', 'entidad', 'registroId', 'antes', 'despues', 'motivo'
+        ]) &&
+        isValidId(data.id) &&
+        data.fecha is string && data.fecha.size() > 0 && data.fecha.size() <= 64 &&
+        data.usuarioId is string && data.usuarioId.size() > 0 && data.usuarioId.size() <= 128 &&
+        isOptionalNullableStr(data, 'usuarioNombre', 200) &&
+        isOptionalNullableStr(data, 'usuarioRol', 64) &&
+        data.accion in ['crear', 'modificar', 'eliminar', 'resolver', 'cerrar'] &&
+        data.entidad in ['fichaje', 'parte', 'usuario', 'solicitud', 'catalogo', 'sistema'] &&
+        data.registroId is string && data.registroId.size() > 0 && data.registroId.size() <= 128 &&
+        isOptionalMap(data, 'antes') &&
+        isOptionalMap(data, 'despues') &&
+        isOptionalNullableStr(data, 'motivo', 1000);
+    }
+
+    match /test/{testId} {
+      allow get: if testId == 'connection';
+    }
+
+    match /_system/{docId} {
+      allow get: if docId == 'meta' || docId == 'server_meta';
+      allow create, update: if (
+        docId == 'meta' &&
+        incoming().keys().hasAll(['seeded', 'timestamp']) &&
+        incoming().keys().hasOnly(['seeded', 'timestamp']) &&
+        incoming().seeded is bool &&
+        incoming().timestamp is string &&
+        incoming().timestamp.size() <= 64
+      ) || (
+        docId == 'server_meta' &&
+        incoming().keys().hasAll(['migrated']) &&
+        incoming().keys().hasOnly(['migrated', 'lastBackup']) &&
+        incoming().migrated is bool &&
+        isOptionalNullableStr(incoming(), 'lastBackup', 64)
+      );
+    }
+
+    match /emails/{emailId} {
+      allow read: if true;
+      allow create: if isValidId(emailId) && isValidEmailLog(incoming()) && incoming().id == emailId;
+      allow update: if isValidId(emailId) && isValidEmailLog(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fecha', 'destinatario', 'clienteNombre', 'asunto', 'formato', 'mensaje', 'estado'
+        ]);
+      allow delete: if isValidId(emailId);
+    }
+
+    match /solicitudes/{solicitudId} {
+      allow read: if true;
+      allow create: if isValidId(solicitudId) && isValidSolicitud(incoming()) && incoming().id == solicitudId;
+      allow update: if isValidId(solicitudId) && isValidSolicitud(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'parteId', 'parteNumero', 'operarioId', 'operarioNombre',
+          'fecha', 'motivo', 'estado', 'respuesta', 'resueltoPor', 'resueltoFecha',
+          'resueltaPorId', 'resueltaPorNombre', 'fechaResolucion', 'historial'
+        ]);
+      allow delete: if isValidId(solicitudId);
+    }
+
+    match /auditoria/{auditoriaId} {
+      allow read: if true;
+      allow create: if isValidId(auditoriaId) && isValidAuditEntry(incoming()) && incoming().id == auditoriaId;
+      allow update: if isValidId(auditoriaId) && isValidAuditEntry(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fecha', 'usuarioId', 'usuarioNombre', 'usuarioRol',
+          'accion', 'entidad', 'registroId', 'antes', 'despues', 'motivo'
+        ]);
+      allow delete: if isValidId(auditoriaId);
+    }
+
+    match /clientes/{clienteId} {
+      allow read: if true;
+      allow create: if isValidId(clienteId) && isValidCliente(incoming()) && incoming().id == clienteId;
+      allow update: if isValidId(clienteId) && isValidCliente(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nombre', 'nif', 'cif', 'domicilio', 'direccion',
+          'codigoPostal', 'localidad', 'provincia', 'procedencia',
+          'fincasIds', 'telefono', 'email', 'contacto', 'notas', 'updatedAt'
+        ]);
+      allow delete: if isValidId(clienteId);
+    }
+
+    match /fincas/{fincaId} {
+      allow read: if true;
+      allow create: if isValidId(fincaId) && isValidFinca(incoming()) && incoming().id == fincaId;
+      allow update: if isValidId(fincaId) && isValidFinca(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nombre', 'clienteId', 'clienteNombre', 'clientesIds', 'clientesNombres',
+          'poligono', 'parcela', 'superficieHa', 'localidad',
+          'cultivoPrincipalId', 'cultivoPrincipalNombre', 'notas', 'updatedAt'
+        ]);
+      allow delete: if isValidId(fincaId);
+    }
+
+    match /partes/{parteId} {
+      allow read: if true;
+      allow create: if isValidId(parteId) && isValidParte(incoming()) && incoming().id == parteId;
+      allow update: if isValidId(parteId) && isValidParte(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'numeroParte', 'fecha', 'operarioId', 'operarioNombre',
+          'clienteId', 'clienteNombre', 'fincaId', 'fincaNombre',
+          'cultivoId', 'cultivoNombre', 'laborId', 'laborNombre',
+          'trabajoId', 'trabajoNombre',
+          'horasTrabajadas', 'hectareasTrabajadas', 'jornadasPersonal', 'litrosGasoil',
+          'maquinariaIds', 'maquinariaNombres', 'aperosIds', 'aperosNombres',
+          'descripcion', 'facturado', 'fechaFacturacion', 'estado', 'updatedAt'
+        ]);
+      allow delete: if isValidId(parteId);
+    }
+
+    match /maquinaria/{maquinariaId} {
+      allow read: if true;
+      allow create: if isValidId(maquinariaId) && isValidMaquinaria(incoming()) && incoming().id == maquinariaId;
+      allow update: if isValidId(maquinariaId) && isValidMaquinaria(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nombre', 'tipo', 'matricula', 'marcaModelo', 'estado', 'horasUso', 'updatedAt'
+        ]);
+      allow delete: if isValidId(maquinariaId);
+    }
+
+    match /aperos/{aperoId} {
+      allow read: if true;
+      allow create: if isValidId(aperoId) && isValidApero(incoming()) && incoming().id == aperoId;
+      allow update: if isValidId(aperoId) && isValidApero(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nombre', 'tipo', 'matricula', 'marcaModelo', 'numeroSerie',
+          'estado', 'horasUso', 'notas', 'updatedAt'
+        ]);
+      allow delete: if isValidId(aperoId);
+    }
+
+    match /cultivos/{cultivoId} {
+      allow read: if true;
+      allow create: if isValidId(cultivoId) && isValidCultivo(incoming()) && incoming().id == cultivoId;
+      allow update: if isValidId(cultivoId) && isValidCultivo(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nombre', 'variedad', 'ciclo', 'notas', 'updatedAt'
+        ]);
+      allow delete: if isValidId(cultivoId);
+    }
+
+    match /labores/{laborId} {
+      allow read: if true;
+      allow create: if isValidId(laborId) && isValidLabor(incoming()) && incoming().id == laborId;
+      allow update: if isValidId(laborId) && isValidLabor(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nombre', 'categoria', 'unidadHabitual', 'descripcion', 'activo', 'updatedAt'
+        ]);
+      allow delete: if isValidId(laborId);
+    }
+
+    match /procedencias/{procedenciaId} {
+      allow read: if true;
+      allow create: if isValidId(procedenciaId) && isValidProcedencia(incoming()) && incoming().id == procedenciaId;
+      allow update: if isValidId(procedenciaId) && isValidProcedencia(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nombre', 'descripcion', 'updatedAt'
+        ]);
+      allow delete: if isValidId(procedenciaId);
+    }
+
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if isValidId(userId) && isValidUser(incoming()) && incoming().id == userId;
+      allow update: if isValidId(userId) && isValidUser(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'dni', 'name', 'nombre', 'role', 'passwordHash', 'password',
+          'email', 'phone', 'telefono', 'specialty', 'licenseFito',
+          'active', 'lastLogin', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && userId != 'usr-admin';
+    }
+
+    match /fichajes/{fichajeId} {
+      allow read: if true;
+      allow create: if isValidId(fichajeId) && isValidFichaje(incoming()) && incoming().id == fichajeId;
+      allow update: if isValidId(fichajeId) && isValidFichaje(incoming()) && immutableCreateMetadata() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'operarioId', 'operarioNombre', 'operarioDni',
+          'fecha', 'fechaSalida', 'horaEntrada', 'entradaTimestamp',
+          'entradaLat', 'entradaLng', 'entradaPrecisionM', 'entradaGpsEstado',
+          'horaSalida', 'salidaTimestamp',
+          'salidaLat', 'salidaLng', 'salidaPrecisionM', 'salidaGpsEstado',
+          'minutosTrabajados', 'horasCalculadas', 'estado',
+          'editadoPorAdmin', 'observaciones', 'updatedAt'
+        ]);
+      allow delete: if isValidId(fichajeId);
+    }
   }
 }
